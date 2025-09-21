@@ -1,0 +1,44 @@
+#include <WiFi.h>
+#include <WebServer.h>
+
+const char* ssid = "YOUR_SSID";
+const char* password = "YOUR_PASS";
+
+WebServer server(80);
+
+int relay1 = 16; 
+int relay2 = 17;
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(relay1, OUTPUT);
+  pinMode(relay2, OUTPUT);
+  digitalWrite(relay1, HIGH);
+  digitalWrite(relay2, HIGH);
+
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500); Serial.print(".");
+  }
+  Serial.println("\nWiFi connected. IP: " + WiFi.localIP().toString());
+
+  server.on("/", []() {
+    String html = "<h2>ESP32 Smart Home</h2>"
+                  "<a href='/on1'><button>Relay1 ON</button></a>"
+                  "<a href='/off1'><button>Relay1 OFF</button></a><br>"
+                  "<a href='/on2'><button>Relay2 ON</button></a>"
+                  "<a href='/off2'><button>Relay2 OFF</button></a>";
+    server.send(200, "text/html", html);
+  });
+
+  server.on("/on1", [](){ digitalWrite(relay1, LOW); server.sendHeader("Location","/"); server.send(303); });
+  server.on("/off1", [](){ digitalWrite(relay1, HIGH); server.sendHeader("Location","/"); server.send(303); });
+  server.on("/on2", [](){ digitalWrite(relay2, LOW); server.sendHeader("Location","/"); server.send(303); });
+  server.on("/off2", [](){ digitalWrite(relay2, HIGH); server.sendHeader("Location","/"); server.send(303); });
+
+  server.begin();
+}
+
+void loop() {
+  server.handleClient();
+}
